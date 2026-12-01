@@ -12,6 +12,9 @@ use crate::dashy::Dashy;
 /// adapter shares.
 pub const ADDRESS: &str = "/dashy";
 
+/// Where Dashy answers HTTP, by its service id and the port it listens on.
+pub const SERVING: &str = "http://dashy:8080";
+
 /// The upstream this adapter fronts, as its project names itself.
 pub const UPSTREAM: &str = "Dashy";
 
@@ -37,7 +40,7 @@ pub fn about() -> About {
 }
 
 /// The contract, served from `dashy` under `key`, ready while Dashy's configuration
-/// directory is there to write.
+/// directory is there to write and Dashy answers.
 #[must_use]
 pub fn kit(key: String, dashy: Arc<Dashy>) -> Kit {
     let asked = Arc::clone(&dashy);

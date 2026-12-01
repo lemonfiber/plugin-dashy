@@ -8,6 +8,7 @@ use serde_json::json;
 use tower::ServiceExt as _;
 
 use super::{about, kit, DIGEST, RELEASE, UPSTREAM};
+use crate::dashy::tests::serving;
 use crate::dashy::Dashy;
 
 fn a_key() -> String {
@@ -74,7 +75,7 @@ fn it_says_it_speaks_dashboard_show_for_the_dashy_its_recordings_were_taken_from
 #[tokio::test]
 async fn it_names_itself_under_the_key_and_to_nobody_else() {
     let directory = Directory::new("about");
-    let dashy = Arc::new(Dashy::at(&directory.0));
+    let dashy = Arc::new(Dashy::at(&directory.0, serving(Some(200))));
 
     let (status, body) =
         answered(Arc::clone(&dashy), "GET", &about_path(), Some(&a_key()), "").await;
@@ -86,9 +87,9 @@ async fn it_names_itself_under_the_key_and_to_nobody_else() {
 }
 
 #[tokio::test]
-async fn it_is_ready_while_dashys_configuration_directory_is_there() {
+async fn it_is_ready_while_dashys_configuration_directory_is_there_and_dashy_answers() {
     let directory = Directory::new("ready");
-    let dashy = Arc::new(Dashy::at(&directory.0));
+    let dashy = Arc::new(Dashy::at(&directory.0, serving(Some(200))));
     let (_, before) = answered(Arc::clone(&dashy), "GET", &ready_path(), Some(&a_key()), "").await;
 
     assert!(std::fs::create_dir_all(&directory.0).is_ok());
@@ -102,7 +103,7 @@ async fn it_is_ready_while_dashys_configuration_directory_is_there() {
 async fn panels_applied_over_the_contract_are_written_and_read_back() {
     let directory = Directory::new("apply");
     assert!(std::fs::create_dir_all(&directory.0).is_ok());
-    let dashy = Arc::new(Dashy::at(&directory.0));
+    let dashy = Arc::new(Dashy::at(&directory.0, serving(Some(200))));
     let panels = json!({"groups": [{"name": "Watch", "entries": [{
         "name": "Jellyfin", "icon": "jellyfin.png", "link": "http://192.0.2.10:8096",
         "description": "Watch", "check": null, "widget": null
@@ -131,4 +132,15 @@ async fn panels_applied_over_the_contract_are_written_and_read_back() {
         serde_json::from_slice::<serde_json::Value>(&body).ok(),
         Some(panels)
     );
+}
+
+#[tokio::test]
+async fn it_is_not_ready_while_dashy_does_not_answer() {
+    let directory = Directory::new("unanswered");
+    assert!(std::fs::create_dir_all(&directory.0).is_ok());
+    let dashy = Arc::new(Dashy::at(&directory.0, serving(None)));
+
+    let (_, said) = answered(dashy, "GET", &ready_path(), Some(&a_key()), "").await;
+
+    assert_eq!(said, b"false");
 }
